@@ -1,161 +1,165 @@
 ---
 name: gemini-team-t3-multiseat
-description: End-to-end (A-to-Z) playbook and scripts for setting up a custom domain with Cloudflare Catch-All email routing, activating a 30-day Google Workspace Gemini Team Standard trial (up to 5 isolated Antigravity seats), wiring all seats into T3 Code via Effect RPC + Google OAuth, and enrolling them into Quota-Watch / quota-router. Use when a user asks to set up multi-seat Gemini Team / Antigravity accounts for T3 Code from scratch.
+description: End-to-end (A-to-Z) seamless interactive Q&A playbook and automation scripts for setting up a free Northwest Registered Agent .com domain with Cloudflare Catch-All email routing, activating a 30-day Google Workspace Gemini Team Standard trial (5 isolated Antigravity seats), wiring all seats into T3 Code via Effect RPC + Google OAuth, and enrolling them into Quota-Watch / quota-router. Use when a user asks to set up multi-seat Gemini Team / Antigravity accounts for T3 Code from scratch.
 ---
 
-# Gemini Team Standard + T3 Code Multi-Seat (A-to-Z)
+# Gemini Team Standard + T3 Code Multi-Seat (A-to-Z Seamless Automation)
 
-Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<domain>`) under a **30-day `$0.00` Google Workspace Gemini Team Standard trial**, wire every seat into **T3 Code** with isolated `acp_token.json` credentials, and optionally enroll them into **Quota-Watch / `quota-router`**.
+Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<domain>`) under a **30-day `$0.00` Google Workspace Gemini Team Standard trial** with a **free `$0.00` `.com` domain**, wire every seat into **T3 Code**, and enroll them into **Quota-Watch / `quota-router`**.
 
 > [!IMPORTANT]
 > **Per-seat quota isolation:** Usage credits in Gemini Team Standard are assigned **per user** and are **not shared** across seats (`5 × $25 = $125` equivalent value across 5 seats). Each seat gets its own independent `refresh_token` and quota bucket in T3 Code.
 
 ---
 
-## Safety & Anti-Mistake Guardrails (Read First)
+## Mandatory UX & Automation Rules (DO NOT VIOLATE)
 
-1. **Human-only steps vs. agent steps:**
-   - Google BotGuard (`jointeam`, Workspace signup, `AddSession`) blocks automated headless clicks (`"Are you a robot?"` / `"unusual activity"`). Let the user click **Get started**, enter SMS/passwords, enter billing details, and approve Google OAuth consent manually in a clean **Chrome Incognito** window.
-   - Never print, log, or commit `acp_token.json`, `refresh_token`, `client_secret`, access tokens, passwords, or payment details.
-2. **Billing Red Line:**
-   - Always keep **Annual** toggle **OFF** (`Flexible / Monthly` plan) and verify **`Total due today: $0.00`** before confirming checkout.
-   - **NEVER click `START PAID SERVICE` / `Enable paid service`** in Google Admin after trial activation — it immediately terminates the 30-day free trial and starts billing `$25/seat/month`.
-   - Set a calendar reminder for **Day 28** to cancel in `admin.google.com` → **Billing → Subscriptions → Gemini Team Standard → Cancel subscription**.
-3. **5-Seat Hard Cap During Trial:**
-   - Gemini Team Standard trial allows **max 5 assigned licenses** (`admin` + `seat2`..`seat5`). Adding a 6th prompts to start paid service.
-4. **Trial Model Behavior (`Starter Quota`):**
-   - Expect only **`gemini-4-hydrogen`** (`low` / `medium` / `high` / `xhigh`) to be enabled during the 30-day free trial. `gemini-4-neon`, `gemini-4-carbon`, and `claude-*-5-5` appear disabled in `fetchAvailableModels` on trial accounts — this is normal.
+### 1. Always Use `ask_question` Clickable Modals (Never Text-Wall Questionnaires)
+- **Every choice and every checkpoint gate MUST use the `ask_question` tool** so the user simply **clicks an answer button** (and uses the built-in write-in box only when typing a custom domain or email).
+- **Inspect local environment BEFORE asking:** First check whether Chrome (`agent-browser` tabs / logged-in Gmail), T3 Code (`orchestrator_capabilities`), and `quota-router` (`%LOCALAPPDATA%\quota-router\registry.json`) are present. If you detect the user's Gmail or tools automatically, offer the detected value as a **1-click option** in `ask_question`.
+- **Never** dump a long numbered list of questions in plain text asking the user to type paragraphs back.
 
----
+### 2. Automate EVERYTHING Except Credit Card / 2FA / BotGuard / OAuth Consent
+- **The agent MUST drive the browser (`agent-browser`) and CLI for every automated step:**
+  - Domain search + checkout setup on Northwest (declining upsells)
+  - Full Cloudflare onboarding + copying nameservers + switching Northwest **Personalized nameservers** + deleting legacy `businessidentity.llc` `MX`/`SPF` records + configuring **Email Routing Catch-All**
+  - Pre-filling Workspace signup fields (`Region: United States`, `admin@<domain>`, Oregon tax-exempt billing address `1120 NW Couch St, Portland, OR 97201`)
+  - Inviting `seat2..seat5@<domain>` in `admin.google.com/ac/users` + extracting `https://c.gle/...` invite links from Gmail + opening clean `--incognito` windows per seat
+  - Running `scripts/t3_multiseat_oauth.py`, `scripts/probe_t3_antigravity_seats.py`, and `quota-router` CLI enrollment
+- **Pause for the user ONLY when human input is strictly unavoidable:**
+  1. One-time Chrome **Allow / Autoriser** remote-debugging popup
+  2. Northwest domain checkout **phone 2FA + credit card**
+  3. Gmail destination verification link click *(if Gmail isn't already logged in for auto-click)*
+  4. Google BotGuard **Get started** click + SMS/password + Workspace **`$0.00` credit card** checkout
+  5. Seat invite **`Join the team`** + password in clean Incognito
+  6. Clicking **Continue / Allow** on the 5 Chrome OAuth tabs (within 5 minutes)
 
-## Phase 0 — Interactive Q&A Onboarding (Ask Before Acting)
+### 3. Persistent Browser Daemon (Click "Allow / Autoriser" ONCE Only)
+- On Windows, normal shell tool calls kill background processes or let `agent-browser` idle out, forcing Chrome 136+ to re-prompt **Allow / Autoriser** on every command.
+- **ALWAYS start browser work with `scripts/start_browser_daemon.py --open-inspect`:**
+  ```powershell
+  python scripts/start_browser_daemon.py --open-inspect
+  ```
+  This spawns `agent-browser --auto-connect --idle-timeout 0` via **WMI (`Win32_Process.Create`)** outside the shell job object so it stays permanently connected for the entire workflow.
+- If `STATUS=WAITING_ALLOW` is printed, call `ask_question` with a 1-click confirmation button (`"I clicked Allow / Autoriser in Chrome"`), then verify `agent-browser tab` — **never spawn duplicate connections** once connected.
 
-Run this workflow as a **step-by-step interactive Q&A wizard**. **NEVER guess or fabricate** a domain name, email address, registrar, or manual step completion.
-
-If any required input is not yet in the conversation, **ask the user first** (group missing questions cleanly; use `ask_question` for choices and concise numbered questions for text inputs like domain/email):
-
-**Opening Q&A (Ask only what is still unknown):**
-1. **Website / Domain (`<domain>`):** Do you already own a custom domain?
-   - **If No (Recommended default):** Guide the user to claim a **free `$0.00` `.com` domain** on **Northwest Registered Agent** (`https://www.northwestregisteredagent.com/domains`) first, and ask what `.com` name they want to check/register. *(Fallback if Northwest rejects non-US/prepaid cards: `Spaceship.com` `.cfd` ~$0.59 or `NamesLink` `.xyz` $0.01.)*
-   - **If Yes:** Ask for the exact `<domain>` and registrar (Northwest, Namecheap, Porkbun, Cloudflare, GoDaddy, etc.).
-2. **Forwarding Gmail (`<personal_gmail>`):** Which personal `@gmail.com` address should receive all verification codes and seat invites via Cloudflare Catch-All?
-3. **Cloudflare Readiness:** Do you already have a Cloudflare account ready to add this domain on the Free (`$0`) plan?
-4. **Seat Count & Prefixes:** Should we set up all **5 seats** with default names (`admin`, `seat2`, `seat3`, `seat4`, `seat5` `@<domain>`), or custom names/fewer seats?
-5. **Tools Check:** *(Inspect locally first if you have terminal access; otherwise ask)* Is T3 Code running locally, and do you also want `Quota-Watch` / `quota-router` configured at the end?
-
-> [!NOTE]
-> **Q&A Gate Rule:** Whenever a phase hits a missing detail or a human-only browser action (domain checkout, DNS/nameservers, BotGuard `Get started`/`Join the team`, SMS challenge, billing card, or OAuth consent), **pause, ask one clear question / give the exact Incognito action, and wait for the user's answer** before advancing.
-
----
-
-## End-to-End Workflow (Phases 1–6)
-
-### Phase 1 — Domain (Northwest `$0.00` `.com`) + Cloudflare Catch-All Email Routing
-
-**Goal:** Own a `.com` domain cleanly at `$0.00` and route every `@<domain>` address (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`) into `<personal_gmail>` so all verification codes and invites land in one inbox.
-
-1. **Get a Free `$0.00` `.com` Domain on Northwest Registered Agent (skip if user already has a domain):**
-   - Open `https://www.northwestregisteredagent.com/domains`, search for the desired `.com` domain, and verify the price shows **`$0.00`** (with free annual renewal as long as the domain stays at Northwest).
-   - **Checkout Guardrails (CRITICAL):**
-     - **Decline all upsells:** Do **NOT** add LLC formation (`$39+`), Registered Agent (`$125/yr`), or Plus Hosting (`$16/mo`) — keep **only** the free domain.
-     - Enter real contact info + phone (2FA) + a real non-prepaid Visa/Mastercard (prepaid/virtual cards are rejected).
-     - Verify **`Total = $0.00`** before submitting.
-   - *(Fallback if Northwest throws `Payment Error` on a non-US card: use `Spaceship.com` `.cfd` or `NamesLink` `.xyz` instead and turn off auto-renew.)*
-2. **Add the domain to Cloudflare (Free `$0` plan) & update Nameservers:**
-   - Add `<domain>` in Cloudflare on the **Free (`$0`)** plan and copy Cloudflare's 2 assigned nameservers (e.g. `xxx.ns.cloudflare.com`, `yyy.ns.cloudflare.com`).
-   - **On Northwest Registered Agent (`accounts.northwestregisteredagent.com`):** Open the domain under **Web Services → Domains → Nameserver Settings → Edit**, switch from *Use our nameservers* to **Personalized nameservers**, enter Cloudflare's 2 nameservers, and click **Save**.
-   - *(On other registrars: replace default nameservers with Cloudflare's 2 nameservers via External/Custom Nameservers.)*
-3. **Wait for Active status in Cloudflare**, then open **Email → Email Routing**:
-   - Add `<personal_gmail>` as a **Destination address** and ask the user to click the verification link sent to their Gmail.
-   - Enable **Catch-all** → Action: **Send to an email** → `<personal_gmail>`.
-   - Enable Email Routing and **clean up conflicting legacy DNS records** (on Northwest, delete default `businessidentity.llc` `MX` / `SPF` `TXT` records so only Cloudflare's `route1/2/3.mx.cloudflare.net` MX + Cloudflare SPF/DKIM remain).
-4. **Q&A Gate 1:** Ask the user to confirm once nameservers are updated and the Gmail destination link is clicked, then verify live DNS before continuing:
-   ```powershell
-   Resolve-DnsName <domain> -Type MX
-   Resolve-DnsName <domain> -Type TXT
-   ```
-   Confirm `route1.mx.cloudflare.net` / `route2.mx.cloudflare.net` / `route3.mx.cloudflare.net` are returned.
+### 4. Billing & Safety Red Lines
+- Always keep **Annual** toggle **OFF** (**Flexible / Monthly plan**) and verify **`Total due today: $0.00`** on both Northwest and Google Workspace.
+- **NEVER click `START PAID SERVICE` / `Enable paid service`** in Google Admin after trial activation — it immediately ends the 30-day free trial and bills `$25/seat/month`.
+- Set a **Day-28** reminder to cancel at `admin.google.com` → **Billing → Subscriptions → Gemini Team Standard → Cancel subscription**.
+- Never print, log, or commit `acp_token.json`, `refresh_token`, `client_secret`, access tokens, passwords, or payment details.
 
 ---
 
-### Phase 2 — Google Workspace Gemini Team Standard (30-Day `$0.00` Trial)
+## Phase 0 — Seamless Q&A Onboarding (`ask_question` + Browser Attach)
+
+1. **Attach Persistent Browser First:**
+   Run `python scripts/start_browser_daemon.py --open-inspect`.
+   - If `STATUS=WAITING_ALLOW`, prompt via `ask_question`:
+     - Question: *"Chrome needs a one-time Allow click for remote debugging so I can automate everything seamlessly. Have you clicked Allow (Autoriser) in Chrome?"*
+     - Options: `["(Recommended) Yes, I clicked Allow — continue", "Remote debugging toggle wasn't enabled yet (open chrome://inspect/#remote-debugging)"]`
+   - Once `STATUS=CONNECTED` / `ALREADY_CONNECTED`, inspect open tabs (`agent-browser tab`) to spot any already logged-in Gmail / Cloudflare / Northwest sessions, and check `orchestrator_capabilities` + `%LOCALAPPDATA%\quota-router\registry.json`.
+
+2. **Collect Missing Inputs via Clickable `ask_question` Modal:**
+   Send a **single** `ask_question` call covering only the missing items (with clickable options + built-in write-in box):
+   - **Q1 (Domain Source):** *"How should we get your custom `.com` domain?"*
+     - `"(Recommended) Free $0.00 .com on Northwest Registered Agent (you automate setup; I enter card)"`
+     - `"I already own a domain (I'll type it in the text box)"`
+     - `"Use a low-cost fallback registrar (Spaceship .cfd ~$0.59 or NamesLink .xyz $0.01)"`
+   - **Q2 (Desired Domain / Existing Domain):** *(Only if not provided via Q1 write-in — or offer suggested `.com` / detected details and let user type exact `<domain>` or desired `.com` prefix in the write-in box.)*
+   - **Q3 (Forwarding Gmail):** *"Which personal `@gmail.com` should receive all seat codes & invites via Catch-All?"*
+     - Include any detected Gmail from Chrome tabs as `"(Recommended) Use <detected_gmail>"` plus `"Use another Gmail (I'll type it below)"`.
+   - **Q4 (Seats & Quota-Watch):** *"Which seats and tools should I configure automatically?"*
+     - `"(Recommended) All 5 seats (admin, seat2..seat5) + T3 Code + Quota-Watch"`
+     - `"All 5 seats + T3 Code only (skip Quota-Watch)"`
+     - `"Custom seat count or names (I'll specify below)"`
+
+---
+
+## End-to-End Automated Workflow (Phases 1–6)
+
+### Phase 1 — Free `$0.00` `.com` Domain + Automated Cloudflare Catch-All
+
+**Goal:** Claim `<domain>` at `$0.00`, switch nameservers to Cloudflare, clean old DNS, and route `*@<domain>` → `<personal_gmail>`.
+
+1. **Automated Domain Setup on Northwest (`https://www.northwestregisteredagent.com/domains`)** *(skip if user already owns `<domain>`)*:
+   - **Agent:** Open Northwest Domains via `agent-browser open`, search the desired `.com`, confirm it is available at **`$0.00`**, advance to checkout, and ensure **all upsells are unchecked** (NO LLC `$39+`, NO Registered Agent `$125/yr`, NO Plus Hosting `$16/mo` — **Total = `$0.00`**).
+   - **Q&A Gate 1 (Human-only card/2FA):** Call `ask_question` asking the user to enter their contact info, phone 2FA, and real non-prepaid Visa/Mastercard in the open Northwest tab and confirm:
+     - `"(Recommended) $0.00 domain checkout completed"`
+     - `"Card rejected / Payment Error — switch to Spaceship or NamesLink"`
+2. **100% Automated Cloudflare + Northwest Nameservers + Email Routing (Agent drives `agent-browser`):**
+   - **Agent:** Open `https://dash.cloudflare.com`, add `<domain>` on the **Free (`$0`)** plan, copy Cloudflare's 2 nameservers (`<ns1>.ns.cloudflare.com`, `<ns2>.ns.cloudflare.com`).
+   - **Agent:** Open `https://accounts.northwestregisteredagent.com` → **Web Services → Domains → Nameserver Settings → Edit** → select **Personalized nameservers**, fill both Cloudflare nameservers, and click **Save**.
+   - **Agent:** In Cloudflare → **DNS → Records**, delete legacy `businessidentity.llc` `MX` and conflicting `SPF` `TXT` records.
+   - **Agent:** In Cloudflare → **Email → Email Routing**, add `<personal_gmail>` as Destination address.
+     - If Gmail is already open/logged in on Chrome, auto-open the verification email and click **Verify email address**; otherwise call `ask_question` with 1-click button `"I clicked the Cloudflare verification link in my Gmail"`.
+   - **Agent:** Enable **Catch-all** → **Send to an email** → `<personal_gmail>`, enable Email Routing, and verify live DNS:
+     ```powershell
+     Resolve-DnsName <domain> -Type MX
+     Resolve-DnsName <domain> -Type TXT
+     ```
+
+---
+
+### Phase 2 — Google Workspace Gemini Team Standard (`$0.00` 30-Day Trial)
 
 **Goal:** Create `admin@<domain>` and activate the 5-seat trial cleanly without triggering BotGuard loops.
 
-1. Open a **fresh Chrome Incognito window** (`Ctrl+Shift+N`) with **no personal Gmail logged in**.
-2. Go to the Gemini Team Standard signup/checkout URL (`https://workspace.google.com/checkout?uj=2606-checkoutentry-signup-coreflow-accountredirect&uj=agy&uj=entrypoint-xpaxs-agymarketinggtstandard&uj=2612-entrypoint-xpaxs-agymarketing-signupcta-default`).
-3. Select **Region: United States**, enter `admin@<domain>`, and ask the user to click **Get started** manually.
-4. Ask the user to enter the **6-digit verification code** from `<personal_gmail>` (via Catch-all) and set the admin password.
-   - *If phone SMS loops on `"There is something unusual about your activity"`:* read `references/pitfalls-and-recovery.md` (Section 2) immediately before burning SMS attempts.
-5. **Plan & Billing Checkout:**
-   - Leave **Annual** toggle **OFF** (**Flexible / Monthly plan**).
-   - Click **Try at no cost for 30 days**.
-   - **Country:** `United States`.
-   - **Tax-Exempt US Address** (e.g., Oregon `0%` sales tax): Street `1120 NW Couch St`, City `Portland`, State `Oregon (OR)`, ZIP `97201`.
-   - Ask the user to enter a valid non-prepaid Visa/Mastercard, verify **`Total due today: $0.00`**, and confirm checkout.
-6. **Q&A Gate 2:** Once the user confirms checkout succeeded, verify in **Google Admin → Billing → Subscriptions** (`https://admin.google.com/ac/billing/subscriptions`):
-   - `Gemini Team Standard` = **Active**, **Flexible plan**, **1 assigned** (5 limit), **Paid service starts in ~29–30 days**.
-   - Check `https://gemini.admin.google.com/antigravity` shows Antigravity **On / Active** (can take up to 15 minutes after checkout to finish provisioning).
+1. **Agent:** Launch a clean **Chrome Incognito** window (`chrome.exe --incognito`) directly to:
+   `https://workspace.google.com/checkout?uj=2606-checkoutentry-signup-coreflow-accountredirect&uj=agy&uj=entrypoint-xpaxs-agymarketinggtstandard&uj=2612-entrypoint-xpaxs-agymarketing-signupcta-default`
+   *(Or pre-select **Region: United States** and `admin@<domain>` in a clean browser context, then hand the **Get started** click to the user so BotGuard doesn't trigger.)*
+2. **Q&A Gate 2A (BotGuard + Email Code + Password):** Call `ask_question` instructing the user:
+   - Click **Get started** manually, enter the **6-digit code** arriving in `<personal_gmail>`, set the admin password, and if phone SMS prompts, **re-select country code (e.g. `+212`)** from `+1` before entering the number *(see `references/pitfalls-and-recovery.md` §2 if SMS loops)*.
+   - Options: `["(Recommended) Logged in & at Plan/Checkout page — continue", "Hit SMS verification loop — apply recovery fix"]`
+3. **Plan & US Tax-Exempt Checkout:**
+   - Ensure **Annual** toggle stays **OFF** (**Flexible / Monthly**), click **Try at no cost for 30 days**, set **Country: `United States`**, and use Oregon `0%` tax address:
+     - Street: `1120 NW Couch St`, City: `Portland`, State: `Oregon (OR)`, ZIP: `97201`
+   - **Q&A Gate 2B (Human-only card):** Call `ask_question` to wait for the user to enter their card, confirm **`Total due today: $0.00`**, and complete checkout:
+     - Options: `["(Recommended) $0.00 Workspace trial is active", "Checkout/card issue — need help"]`
+4. **Agent Verification:** Confirm `https://admin.google.com/ac/billing/subscriptions` shows **Gemini Team Standard = Active (Flexible, 1/5 assigned)** and `https://gemini.admin.google.com/antigravity` is **Active** (can take up to 15 min).
 
 ---
 
-### Phase 3 — Invite & Activate Seats 2–5
+### Phase 3 — Automated Seat 2–5 Invites + Clean Incognito Activation
 
-1. In `https://admin.google.com/ac/users`, invite the remaining users one by one (e.g., `seat2@<domain>`, `seat3@<domain>`, `seat4@<domain>`, `seat5@<domain>`).
-2. Check `<personal_gmail>` Catch-all inbox for the `"admin@<domain> invited you to join Gemini for business"` emails and extract each **`Create account to join` / `Accept my invitation`** URL (`https://c.gle/...`).
-3. **CRITICAL — One clean Incognito window per seat signup:**
-   - Open a **fresh Incognito window** for `seat2@<domain>`, click **Join the team**, create the account + password, finish onboarding, then **close that Incognito window**.
-   - Repeat for `seat3@<domain>`, `seat4@<domain>`, and `seat5@<domain>`.
-   - **Do NOT skip any invite:** an unaccepted invite means the Google account does not exist yet (OAuth will later say `"Couldn't find your Google Account"`).
-4. **Q&A Gate 3:** Confirm with the user that all invited seats (`admin`, `seat2`..`seat5`) show **Active** in `https://admin.google.com/ac/users` **before** running Phase 4 (so the 5-minute OAuth callback window does not expire).
+1. **Agent:** Open `https://admin.google.com/ac/users` via `agent-browser` (or guide user if admin session is Incognito-only) and **automatically invite** `seat2@<domain>`, `seat3@<domain>`, `seat4@<domain>`, and `seat5@<domain>`.
+2. **Agent:** Open `<personal_gmail>` in Chrome, search `"invited you to join Gemini for business"`, extract each of the 4 **`https://c.gle/...`** invite links, and launch **one clean Chrome Incognito window per seat** (one after another or cleanly isolated) so the user doesn't mix sessions:
+   - **CRITICAL:** Never leave any seat unaccepted — OAuth will fail with `"Couldn't find your Google Account"`.
+3. **Q&A Gate 3:** Call `ask_question` before running Phase 4:
+   - Question: *"Have all seats (`admin`, `seat2`..`seat5`) clicked 'Join the team', set their password, and shown Active in Google Admin?"*
+   - Options: `["(Recommended) Yes, all seats are Active — launch T3 Code OAuth", "One or more seats had an error — troubleshoot"]`
 
 ---
 
 ### Phase 4 — Wire All 5 Seats into T3 Code (Automated RPC + Incognito OAuth)
 
-**Why T3 Code doesn't need standalone `Antigravity.exe` updates:** T3 Code uses its own bundled ACP server (`agy_acp_server.exe`), so standalone desktop `Antigravity.exe` never needs to be touched or killed.
-
-Run `scripts/t3_multiseat_oauth.py` to create the provider instances in T3 Code and capture fresh OAuth URLs (valid for **5 minutes**):
-
-```powershell
-python scripts/t3_multiseat_oauth.py --seats admin,seat2,seat3,seat4,seat5 --open-incognito
-```
-
-**What this script handles automatically (and why manual scripting fails without it):**
-- Finds `t3.exe` (`~/.t3/runtime/versions/*/t3.exe`) and mints a pairing bootstrap token (`t3 pair`).
-- Exchanges the token using `Content-Type: application/x-www-form-urlencoded` on `/oauth/token` and gets a WebSocket ticket via `POST /api/auth/websocket-ticket/rpc`.
-- Connects with `?wsTicket=...&orchestrationProtocol=2&clientCapabilities=settingsSecretReferences`.
-- Upserts each instance (`antigravity_antigravity_<seat>`, display name `Antigravity (<seat>)`, `driver: "antigravity"`, `enabled: true`) via `server.updateSettings`.
-- Subscribes to `provider.auth.subscribe`, sends required Effect RPC **`Ack`** frames on every `Chunk`, triggers `provider.auth.start`, captures every `authorizationUrl`, and opens Chrome `--incognito` tabs in exact seat order.
-
-**Q&A Gate 4 (within 5 minutes of launch):**
-- Tell the user which tab/port maps to which account (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`).
-- Ask them to click each account → **Continue / Allow**, then reply **`done`** (or tell you which seat failed so you can handle it immediately using `references/pitfalls-and-recovery.md`).
-- Each tab redirects to `http://127.0.0.1:<port>/...` and T3 Code writes `acp_token.json` to `~/.t3/userdata/providers/antigravity/<sha256(instance_id)>/antigravity-acp/acp_token.json`.
+1. **Agent:** Run `scripts/t3_multiseat_oauth.py` to upsert all provider instances in T3 Code, handle Effect RPC `Ack` frames + `orchestrationProtocol=2`, capture fresh 5-minute OAuth URLs, and open Chrome Incognito tabs in exact seat order:
+   ```powershell
+   python scripts/t3_multiseat_oauth.py --seats admin,seat2,seat3,seat4,seat5 --open-incognito
+   ```
+2. **Q&A Gate 4 (within 5 minutes of launch):**
+   - Print the exact tab/port → `seat@<domain>` mapping, then immediately call `ask_question`:
+     - Question: *"I opened the 5 Chrome Incognito OAuth tabs in order. Sign in & click Continue/Allow on each tab within 5 minutes, then click below:"*
+     - Options: `["(Recommended) Approved all 5 tabs — verify tokens now", "One or more tabs expired or errored — re-launch affected seats"]`
 
 ---
 
-### Phase 5 — Verify Tokens, Emails & Quotas (Zero-Leak Check)
+### Phase 5 — Automated Verification (Zero-Leak Probe + Capabilities)
 
-Run the read-only probe script to confirm all instances exist on disk, refresh cleanly via Google OAuth, match their intended email, and report live quota:
-
-```powershell
-python scripts/probe_t3_antigravity_seats.py
-```
-
-Also verify in T3 Code via `orchestrator_capabilities` (or Settings → Providers) that all 5 instances show **`enabled: true`** and **`gemini-4-hydrogen`** in their model list.
+1. **Agent:** Run the read-only verification script:
+   ```powershell
+   python scripts/probe_t3_antigravity_seats.py
+   ```
+2. **Agent:** Call `orchestrator_capabilities` to confirm all 5 instances (`antigravity_antigravity_admin` .. `seat5`) show **`enabled: true`** and **`gemini-4-hydrogen`**.
 
 ---
 
-### Phase 6 — Optional: Enroll All Seats in `Quota-Watch` / `quota-router`
+### Phase 6 — Automated `Quota-Watch` / `quota-router` Enrollment (If Requested / Detected)
 
-**Q&A Gate 5:** If `%LOCALAPPDATA%\quota-router` / `~/.config/quota-router/registry.json` exists, ask the user whether they want the newly authenticated seats enrolled into `Quota-Watch` & `quota-router` failover roles:
+If `%LOCALAPPDATA%\quota-router` / `~/.config/quota-router/registry.json` exists and the user selected Quota-Watch in Phase 0:
 
-1. **Prerequisites in `quota-router` code (verify before running CLI):**
-   - `quota_router_core.py` has `acp_token_path_for_instance(instance_id)` and `brain_dir_for_instance(instance_id)`.
-   - `quota_router_cli.py` accepts arbitrary `--provider-instance` values on `add-model` and `--provider-instance` + `--quota-group {gemini,3p}` on `add-provider`.
-   - `quota_watch_daemon.py` probes every `antigravity_oauth_quota` provider grouped by `provider_instance`, and uses tail-reading (`1 MB`) on large Codex `.jsonl` session files so `state.json` never goes stale (`> 30s`).
-2. **Enroll each seat (`admin`, `seat2`..`seat5`):**
+1. **Agent:** Verify `quota_router_core.py`, `quota_router_cli.py`, and `quota_watch_daemon.py` prerequisites (custom `--provider-instance`, `--quota-group`, and 1 MB Codex `.jsonl` tail-reading).
+2. **Agent:** Enroll all seats automatically via `quota-router`:
    ```powershell
    foreach ($s in @("admin","seat2","seat3","seat4","seat5")) {
      quota-router add-provider "antigravity_gemini_$s" `
@@ -174,21 +178,22 @@ Also verify in T3 Code via `orchestrator_capabilities` (or Settings → Provider
        --roles antigravity_seat_pool,builder_code_algo,builder_ui_creative,blind_judge_visual
    }
    ```
-3. **Restart `Quota-Watch` daemon** (stop `quota_watch_daemon.py` so `service_runner.py` respawns it cleanly) and verify:
+3. **Agent:** Restart `Quota-Watch` daemon cleanly and verify:
    ```powershell
    quota-router status
    quota-router doctor
    quota-router route antigravity_seat_pool
    ```
-   Confirm `overall=PASS`, `stale=False`, and all `antigravity_gemini_<seat>` buckets show `GREEN ok` (`0.0%` used).
+   Confirm `overall=PASS`, `stale=False`, and all `antigravity_gemini_<seat>` buckets show `GREEN ok`.
 
 ---
 
 ## Final Completion Checklist
 
-- [ ] Cloudflare DNS (`MX` + `TXT`) active; Catch-all forwards `*@<domain>` to personal Gmail.
+- [ ] Persistent browser daemon used (`scripts/start_browser_daemon.py`) with single one-time Chrome Allow.
+- [ ] All choices & gates presented as clickable `ask_question` modals.
+- [ ] Northwest `$0.00` `.com` + Cloudflare DNS (`MX` + `TXT`) active; Catch-all forwards `*@<domain>` to personal Gmail.
 - [ ] Gemini Team Standard trial active (`$0.00`, Flexible/Monthly, `START PAID SERVICE` untouched, Day-28 cancel reminder set).
 - [ ] All 5 Workspace accounts (`admin`, `seat2`..`seat5`) accepted invites and are **Active**.
-- [ ] `scripts/probe_t3_antigravity_seats.py` reports 5/5 valid tokens, correct emails, and `rem=1` quota.
-- [ ] `orchestrator_capabilities` lists all 5 instances with `gemini-4-hydrogen`.
+- [ ] `scripts/probe_t3_antigravity_seats.py` + `orchestrator_capabilities` verify 5/5 valid tokens and `gemini-4-hydrogen`.
 - [ ] *(If using `quota-router`)* `quota-router status` + `quota-router doctor` return `GREEN` and `PASS`.

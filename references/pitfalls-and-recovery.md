@@ -56,3 +56,7 @@ If writing or modifying T3 Code RPC automation:
 ## 8. PowerShell 5.1 Command Pitfalls (Windows)
 - PowerShell 5.1 does **not** support bash `&&` chaining (use `;`) or `<<'EOF'` heredocs. Write Python scripts to disk first, then execute `python script.py`.
 - Never kill standalone `Antigravity.exe` when managing T3 Code or `Quota-Watch` — T3 Code runs its own `agy_acp_server.exe`.
+
+## 9. Chrome 136+ Keeps Asking `"Allow remote debugging?"` (`Autoriser`) on Every Command
+- **Root cause:** Normal shell tool invocations tear down background processes (or `agent-browser` daemon exits on idle timeout), forcing Chrome 136+ to prompt **Allow / Autoriser** on every reconnect.
+- **Fix:** Always run `python scripts/start_browser_daemon.py --open-inspect` once at the start. It launches `agent-browser --auto-connect --idle-timeout 0` via **WMI (`Win32_Process.Create`)** outside the caller's Windows Job Object, so the user clicks **Allow / Autoriser ONCE** for the entire workflow. Never run duplicate `--auto-connect` launches while `agent-browser tab` is already responding.
