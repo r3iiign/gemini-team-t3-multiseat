@@ -60,3 +60,15 @@ If writing or modifying T3 Code RPC automation:
 ## 9. Chrome 136+ Keeps Asking `"Allow remote debugging?"` (`Autoriser`) on Every Command
 - **Root cause:** Normal shell tool invocations tear down background processes (or `agent-browser` daemon exits on idle timeout), forcing Chrome 136+ to prompt **Allow / Autoriser** on every reconnect.
 - **Fix:** Always run `python scripts/start_browser_daemon.py --open-inspect` once at the start. It launches `agent-browser --auto-connect --idle-timeout 0` via **WMI (`Win32_Process.Create`)** outside the caller's Windows Job Object, so the user clicks **Allow / Autoriser ONCE** for the entire workflow. Never run duplicate `--auto-connect` launches while `agent-browser tab` is already responding.
+
+## 10. Northwest Registered Agent `"We couldn't process your order at this time"`
+- **Common causes:**
+  1. Placeholder / incomplete mailing address (e.g., `"casa"`, `"sasa"`) failing AVS / fraud checks.
+  2. Prepaid/virtual cards, VPN/proxy IPs, or reusing the same card/IP/phone that already claimed a free Northwest domain.
+  3. Bank blocking the `$0` authorization hold from *Corporate Filings LLC / Northwest*, or intermittent `/domains` promo lock.
+- **Fixes (in order):**
+  1. Use a **real, full street address & exact City** matching your card's billing details, disable any VPN, use Gmail/Outlook, and approve any `$0` verification alert in your banking app.
+  2. If it still fails on `/domains`, try Northwest's **"Hire Us" → Domain Registration** checkout flow, or switch to a **clean residential IP + different physical Visa/Mastercard**.
+  3. **Fast low-cost fallbacks (both work cleanly with Cloudflare + Google Workspace):**
+     - **NamesLink (`$0.01 .xyz`):** `https://www.nameslink.com/en/promotion/freedomain` (sign up, run 1 free Linkraft AI preview to unlock the `$0.01 .xyz` voucher; turn off Auto-Renew).
+     - **Spaceship (`$0.59 .cfd`):** `https://www.spaceship.com` with promo code `DOM80` (`.cfd` `$0.59`), `ONLINE44` (`.online` `$0.98`), or `COM67` (`.com` `$3.80`); turn off Auto-Renew.
