@@ -28,21 +28,39 @@ Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<do
 
 ---
 
+## Phase 0 — Interactive Q&A Onboarding (Ask Before Acting)
+
+Run this workflow as a **step-by-step interactive Q&A wizard**. **NEVER guess or fabricate** a domain name, email address, registrar, or manual step completion.
+
+If any required input is not yet in the conversation, **ask the user first** (group missing questions cleanly; use `ask_question` for choices and concise numbered questions for text inputs like domain/email):
+
+**Opening Q&A (Ask only what is still unknown):**
+1. **Website / Domain (`<domain>`):** What domain name will you use (e.g., `example.com`)? Do you already own it, and if so, which registrar holds it (Namecheap, Porkbun, Northwest, Cloudflare, GoDaddy, etc.)?
+2. **Forwarding Gmail (`<personal_gmail>`):** Which personal `@gmail.com` address should receive all verification codes and seat invites via Cloudflare Catch-All?
+3. **Cloudflare Readiness:** Do you already have a Cloudflare account ready to add this domain on the Free (`$0`) plan?
+4. **Seat Count & Prefixes:** Should we set up all **5 seats** with default names (`admin`, `seat2`, `seat3`, `seat4`, `seat5` `@<domain>`), or custom names/fewer seats?
+5. **Tools Check:** *(Inspect locally first if you have terminal access; otherwise ask)* Is T3 Code running locally, and do you also want `Quota-Watch` / `quota-router` configured at the end?
+
+> [!NOTE]
+> **Q&A Gate Rule:** Whenever a phase hits a missing detail or a human-only browser action (DNS/nameservers, BotGuard `Get started`/`Join the team`, SMS challenge, billing card, or OAuth consent), **pause, ask one clear question / give the exact Incognito action, and wait for the user's answer** before advancing.
+
+---
+
 ## End-to-End Workflow (Phases 1–6)
 
 ### Phase 1 — Domain + Cloudflare Catch-All Email Routing
 
-**Goal:** Every `@<domain>` address (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`) routes into one existing personal Gmail inbox so all verification codes and invites land in one place.
+**Goal:** Every `@<domain>` address (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`) routes into `<personal_gmail>` so all verification codes and invites land in one inbox.
 
-1. **Register a domain** at any registrar (e.g., Northwest Registered Agent, Porkbun, Namecheap).
+1. **Register a domain** at any registrar (if the user answered in Phase 0 that they don't own one yet, help them pick & register one first).
 2. **Add the domain to Cloudflare (Free `$0` plan):**
    - Copy Cloudflare's 2 assigned nameservers (e.g. `xxx.ns.cloudflare.com`, `yyy.ns.cloudflare.com`).
    - Replace the registrar's default nameservers with Cloudflare's 2 nameservers (some registrars require opening a support ticket or using External Nameservers settings).
 3. **Wait for Active status in Cloudflare**, then open **Email → Email Routing**:
-   - Add your personal Gmail as a **Destination address** and click the verification email sent to Gmail.
-   - Enable **Catch-all** → Action: **Send to an email** → your verified Gmail.
+   - Add `<personal_gmail>` as a **Destination address** and ask the user to click the verification link sent to their Gmail.
+   - Enable **Catch-all** → Action: **Send to an email** → `<personal_gmail>`.
    - Enable Email Routing and **clean up conflicting legacy DNS records** (delete any old registrar `MX` or `TXT` SPF records so only Cloudflare's `route1/2/3.mx.cloudflare.net` MX + Cloudflare SPF/DKIM remain).
-4. **Verify DNS before proceeding:**
+4. **Q&A Gate 1:** Ask the user to confirm once nameservers are updated and the Gmail destination link is clicked, then verify live DNS before continuing:
    ```powershell
    Resolve-DnsName <domain> -Type MX
    Resolve-DnsName <domain> -Type TXT
@@ -57,17 +75,16 @@ Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<do
 
 1. Open a **fresh Chrome Incognito window** (`Ctrl+Shift+N`) with **no personal Gmail logged in**.
 2. Go to the Gemini Team Standard signup/checkout URL (`https://workspace.google.com/checkout?uj=2606-checkoutentry-signup-coreflow-accountredirect&uj=agy&uj=entrypoint-xpaxs-agymarketinggtstandard&uj=2612-entrypoint-xpaxs-agymarketing-signupcta-default`).
-3. Select **Region: United States**, enter `admin@<domain>`, and click **Get started** manually.
-4. Retrieve the **6-digit verification code** from your personal Gmail (via Catch-all) and set the admin password.
+3. Select **Region: United States**, enter `admin@<domain>`, and ask the user to click **Get started** manually.
+4. Ask the user to enter the **6-digit verification code** from `<personal_gmail>` (via Catch-all) and set the admin password.
    - *If phone SMS loops on `"There is something unusual about your activity"`:* read `references/pitfalls-and-recovery.md` (Section 2) immediately before burning SMS attempts.
 5. **Plan & Billing Checkout:**
    - Leave **Annual** toggle **OFF** (**Flexible / Monthly plan**).
    - Click **Try at no cost for 30 days**.
    - **Country:** `United States`.
    - **Tax-Exempt US Address** (e.g., Oregon `0%` sales tax): Street `1120 NW Couch St`, City `Portland`, State `Oregon (OR)`, ZIP `97201`.
-   - Enter a valid non-prepaid Visa/Mastercard.
-   - Confirm **`Total due today: $0.00`** and finish.
-6. Verify in **Google Admin → Billing → Subscriptions** (`https://admin.google.com/ac/billing/subscriptions`):
+   - Ask the user to enter a valid non-prepaid Visa/Mastercard, verify **`Total due today: $0.00`**, and confirm checkout.
+6. **Q&A Gate 2:** Once the user confirms checkout succeeded, verify in **Google Admin → Billing → Subscriptions** (`https://admin.google.com/ac/billing/subscriptions`):
    - `Gemini Team Standard` = **Active**, **Flexible plan**, **1 assigned** (5 limit), **Paid service starts in ~29–30 days**.
    - Check `https://gemini.admin.google.com/antigravity` shows Antigravity **On / Active** (can take up to 15 minutes after checkout to finish provisioning).
 
@@ -75,14 +92,13 @@ Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<do
 
 ### Phase 3 — Invite & Activate Seats 2–5
 
-1. In `https://admin.google.com/ac/users`, invite **4 more users** one by one:
-   - `seat2@<domain>`, `seat3@<domain>`, `seat4@<domain>`, `seat5@<domain>`
-2. Check your personal Gmail Catch-all inbox for the 4 `"admin@<domain> invited you to join Gemini for business"` emails and extract each **`Create account to join` / `Accept my invitation`** URL (`https://c.gle/...`).
+1. In `https://admin.google.com/ac/users`, invite the remaining users one by one (e.g., `seat2@<domain>`, `seat3@<domain>`, `seat4@<domain>`, `seat5@<domain>`).
+2. Check `<personal_gmail>` Catch-all inbox for the `"admin@<domain> invited you to join Gemini for business"` emails and extract each **`Create account to join` / `Accept my invitation`** URL (`https://c.gle/...`).
 3. **CRITICAL — One clean Incognito window per seat signup:**
-   - Open a **fresh Incognito window** for `seat2@<domain>`, click **Join the team**, create the account + password, finish onboarding, then **close that Incognito window** (or avoid piling mixed sessions if BotGuard triggers).
+   - Open a **fresh Incognito window** for `seat2@<domain>`, click **Join the team**, create the account + password, finish onboarding, then **close that Incognito window**.
    - Repeat for `seat3@<domain>`, `seat4@<domain>`, and `seat5@<domain>`.
    - **Do NOT skip any invite:** an unaccepted invite means the Google account does not exist yet (OAuth will later say `"Couldn't find your Google Account"`).
-4. Confirm all 5 users (`admin`, `seat2`, `seat3`, `seat4`, `seat5`) appear as **Active** (with `Gemini Team Standard` license) in `https://admin.google.com/ac/users`.
+4. **Q&A Gate 3:** Confirm with the user that all invited seats (`admin`, `seat2`..`seat5`) show **Active** in `https://admin.google.com/ac/users` **before** running Phase 4 (so the 5-minute OAuth callback window does not expire).
 
 ---
 
@@ -103,8 +119,9 @@ python scripts/t3_multiseat_oauth.py --seats admin,seat2,seat3,seat4,seat5 --ope
 - Upserts each instance (`antigravity_antigravity_<seat>`, display name `Antigravity (<seat>)`, `driver: "antigravity"`, `enabled: true`) via `server.updateSettings`.
 - Subscribes to `provider.auth.subscribe`, sends required Effect RPC **`Ack`** frames on every `Chunk`, triggers `provider.auth.start`, captures every `authorizationUrl`, and opens Chrome `--incognito` tabs in exact seat order.
 
-**User action within 5 minutes of launch:**
-- In each opened Incognito tab, click the matching account (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`) → **Continue / Allow**.
+**Q&A Gate 4 (within 5 minutes of launch):**
+- Tell the user which tab/port maps to which account (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`).
+- Ask them to click each account → **Continue / Allow**, then reply **`done`** (or tell you which seat failed so you can handle it immediately using `references/pitfalls-and-recovery.md`).
 - Each tab redirects to `http://127.0.0.1:<port>/...` and T3 Code writes `acp_token.json` to `~/.t3/userdata/providers/antigravity/<sha256(instance_id)>/antigravity-acp/acp_token.json`.
 
 ---
@@ -123,7 +140,7 @@ Also verify in T3 Code via `orchestrator_capabilities` (or Settings → Provider
 
 ### Phase 6 — Optional: Enroll All Seats in `Quota-Watch` / `quota-router`
 
-If the user runs `Quota-Watch` + `quota-router` (`%LOCALAPPDATA%\quota-router` + `~/.config/quota-router/registry.json`), enroll each authenticated seat so live utilization and automatic failover track every seat:
+**Q&A Gate 5:** If `%LOCALAPPDATA%\quota-router` / `~/.config/quota-router/registry.json` exists, ask the user whether they want the newly authenticated seats enrolled into `Quota-Watch` & `quota-router` failover roles:
 
 1. **Prerequisites in `quota-router` code (verify before running CLI):**
    - `quota_router_core.py` has `acp_token_path_for_instance(instance_id)` and `brain_dir_for_instance(instance_id)`.
