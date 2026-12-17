@@ -35,31 +35,40 @@ Run this workflow as a **step-by-step interactive Q&A wizard**. **NEVER guess or
 If any required input is not yet in the conversation, **ask the user first** (group missing questions cleanly; use `ask_question` for choices and concise numbered questions for text inputs like domain/email):
 
 **Opening Q&A (Ask only what is still unknown):**
-1. **Website / Domain (`<domain>`):** What domain name will you use (e.g., `example.com`)? Do you already own it, and if so, which registrar holds it (Namecheap, Porkbun, Northwest, Cloudflare, GoDaddy, etc.)?
+1. **Website / Domain (`<domain>`):** Do you already own a custom domain?
+   - **If No (Recommended default):** Guide the user to claim a **free `$0.00` `.com` domain** on **Northwest Registered Agent** (`https://www.northwestregisteredagent.com/domains`) first, and ask what `.com` name they want to check/register. *(Fallback if Northwest rejects non-US/prepaid cards: `Spaceship.com` `.cfd` ~$0.59 or `NamesLink` `.xyz` $0.01.)*
+   - **If Yes:** Ask for the exact `<domain>` and registrar (Northwest, Namecheap, Porkbun, Cloudflare, GoDaddy, etc.).
 2. **Forwarding Gmail (`<personal_gmail>`):** Which personal `@gmail.com` address should receive all verification codes and seat invites via Cloudflare Catch-All?
 3. **Cloudflare Readiness:** Do you already have a Cloudflare account ready to add this domain on the Free (`$0`) plan?
 4. **Seat Count & Prefixes:** Should we set up all **5 seats** with default names (`admin`, `seat2`, `seat3`, `seat4`, `seat5` `@<domain>`), or custom names/fewer seats?
 5. **Tools Check:** *(Inspect locally first if you have terminal access; otherwise ask)* Is T3 Code running locally, and do you also want `Quota-Watch` / `quota-router` configured at the end?
 
 > [!NOTE]
-> **Q&A Gate Rule:** Whenever a phase hits a missing detail or a human-only browser action (DNS/nameservers, BotGuard `Get started`/`Join the team`, SMS challenge, billing card, or OAuth consent), **pause, ask one clear question / give the exact Incognito action, and wait for the user's answer** before advancing.
+> **Q&A Gate Rule:** Whenever a phase hits a missing detail or a human-only browser action (domain checkout, DNS/nameservers, BotGuard `Get started`/`Join the team`, SMS challenge, billing card, or OAuth consent), **pause, ask one clear question / give the exact Incognito action, and wait for the user's answer** before advancing.
 
 ---
 
 ## End-to-End Workflow (Phases 1–6)
 
-### Phase 1 — Domain + Cloudflare Catch-All Email Routing
+### Phase 1 — Domain (Northwest `$0.00` `.com`) + Cloudflare Catch-All Email Routing
 
-**Goal:** Every `@<domain>` address (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`) routes into `<personal_gmail>` so all verification codes and invites land in one inbox.
+**Goal:** Own a `.com` domain cleanly at `$0.00` and route every `@<domain>` address (`admin@<domain>`, `seat2@<domain>`, ..., `seat5@<domain>`) into `<personal_gmail>` so all verification codes and invites land in one inbox.
 
-1. **Register a domain** at any registrar (if the user answered in Phase 0 that they don't own one yet, help them pick & register one first).
-2. **Add the domain to Cloudflare (Free `$0` plan):**
-   - Copy Cloudflare's 2 assigned nameservers (e.g. `xxx.ns.cloudflare.com`, `yyy.ns.cloudflare.com`).
-   - Replace the registrar's default nameservers with Cloudflare's 2 nameservers (some registrars require opening a support ticket or using External Nameservers settings).
+1. **Get a Free `$0.00` `.com` Domain on Northwest Registered Agent (skip if user already has a domain):**
+   - Open `https://www.northwestregisteredagent.com/domains`, search for the desired `.com` domain, and verify the price shows **`$0.00`** (with free annual renewal as long as the domain stays at Northwest).
+   - **Checkout Guardrails (CRITICAL):**
+     - **Decline all upsells:** Do **NOT** add LLC formation (`$39+`), Registered Agent (`$125/yr`), or Plus Hosting (`$16/mo`) — keep **only** the free domain.
+     - Enter real contact info + phone (2FA) + a real non-prepaid Visa/Mastercard (prepaid/virtual cards are rejected).
+     - Verify **`Total = $0.00`** before submitting.
+   - *(Fallback if Northwest throws `Payment Error` on a non-US card: use `Spaceship.com` `.cfd` or `NamesLink` `.xyz` instead and turn off auto-renew.)*
+2. **Add the domain to Cloudflare (Free `$0` plan) & update Nameservers:**
+   - Add `<domain>` in Cloudflare on the **Free (`$0`)** plan and copy Cloudflare's 2 assigned nameservers (e.g. `xxx.ns.cloudflare.com`, `yyy.ns.cloudflare.com`).
+   - **On Northwest Registered Agent (`accounts.northwestregisteredagent.com`):** Open the domain under **Web Services → Domains → Nameserver Settings → Edit**, switch from *Use our nameservers* to **Personalized nameservers**, enter Cloudflare's 2 nameservers, and click **Save**.
+   - *(On other registrars: replace default nameservers with Cloudflare's 2 nameservers via External/Custom Nameservers.)*
 3. **Wait for Active status in Cloudflare**, then open **Email → Email Routing**:
    - Add `<personal_gmail>` as a **Destination address** and ask the user to click the verification link sent to their Gmail.
    - Enable **Catch-all** → Action: **Send to an email** → `<personal_gmail>`.
-   - Enable Email Routing and **clean up conflicting legacy DNS records** (delete any old registrar `MX` or `TXT` SPF records so only Cloudflare's `route1/2/3.mx.cloudflare.net` MX + Cloudflare SPF/DKIM remain).
+   - Enable Email Routing and **clean up conflicting legacy DNS records** (on Northwest, delete default `businessidentity.llc` `MX` / `SPF` `TXT` records so only Cloudflare's `route1/2/3.mx.cloudflare.net` MX + Cloudflare SPF/DKIM remain).
 4. **Q&A Gate 1:** Ask the user to confirm once nameservers are updated and the Gmail destination link is clicked, then verify live DNS before continuing:
    ```powershell
    Resolve-DnsName <domain> -Type MX
