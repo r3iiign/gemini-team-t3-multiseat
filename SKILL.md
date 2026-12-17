@@ -61,18 +61,20 @@ Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<do
    - Once `STATUS=CONNECTED` / `ALREADY_CONNECTED`, inspect open tabs (`agent-browser tab`) to spot any already logged-in Gmail / Cloudflare / Northwest sessions, and check `orchestrator_capabilities` + `%LOCALAPPDATA%\quota-router\registry.json`.
 
 2. **Collect Missing Inputs via Clickable `ask_question` Modal:**
-   Send a **single** `ask_question` call covering only the missing items (with clickable options + built-in write-in box):
+   Send a **single** `ask_question` call covering only the missing items. Every question in `ask_question` **must have at least 2 clickable options** AND the UI automatically provides a **built-in write-in text box** underneath where the user can type their custom domain or Gmail directly (do **not** add a manual `"Other"` option):
    - **Q1 (Domain Source):** *"How should we get your custom `.com` domain?"*
-     - `"(Recommended) Free $0.00 .com on Northwest Registered Agent (you automate setup; I enter card)"`
-     - `"I already own a domain (I'll type it in the text box)"`
+     - `"(Recommended) Free $0.00 .com on Northwest Registered Agent (automate setup; I'll enter card)"`
+     - `"I already own a domain (type it in Q2's write-in box)"`
      - `"Use a low-cost fallback registrar (Spaceship .cfd ~$0.59 or NamesLink .xyz $0.01)"`
-   - **Q2 (Desired Domain / Existing Domain):** *(Only if not provided via Q1 write-in — or offer suggested `.com` / detected details and let user type exact `<domain>` or desired `.com` prefix in the write-in box.)*
-   - **Q3 (Forwarding Gmail):** *"Which personal `@gmail.com` should receive all seat codes & invites via Catch-All?"*
-     - Include any detected Gmail from Chrome tabs as `"(Recommended) Use <detected_gmail>"` plus `"Use another Gmail (I'll type it below)"`.
+   - **Q2 (Domain Name):** *"Which domain name should we register/use? (Type your exact domain in the write-in box below, or click an option):"*
+     - `"(Recommended) Auto-pick & check a clean available .com on Northwest for me"`
+     - `"Show me 3 available .com name ideas first before checkout"`
+   - **Q3 (Forwarding Gmail):** *"Which personal `@gmail.com` should receive all seat codes & invites via Catch-All? (Or type it in the write-in box below):"*
+     - If a Gmail was detected in Chrome: `["(Recommended) Use <detected_gmail>", "Open another Chrome profile/tab to pick a different Gmail"]`
+     - If no Gmail was detected yet: `["(Recommended) Auto-detect from my currently open Chrome Gmail tab", "I'll sign into Gmail in Chrome now so you can read it"]`
    - **Q4 (Seats & Quota-Watch):** *"Which seats and tools should I configure automatically?"*
      - `"(Recommended) All 5 seats (admin, seat2..seat5) + T3 Code + Quota-Watch"`
      - `"All 5 seats + T3 Code only (skip Quota-Watch)"`
-     - `"Custom seat count or names (I'll specify below)"`
 
 ---
 
@@ -92,7 +94,7 @@ Set up **5 independent Antigravity seats** (`admin@<domain>` + `seat2..seat5@<do
    - **Agent:** Open `https://accounts.northwestregisteredagent.com` → **Web Services → Domains → Nameserver Settings → Edit** → select **Personalized nameservers**, fill both Cloudflare nameservers, and click **Save**.
    - **Agent:** In Cloudflare → **DNS → Records**, delete legacy `businessidentity.llc` `MX` and conflicting `SPF` `TXT` records.
    - **Agent:** In Cloudflare → **Email → Email Routing**, add `<personal_gmail>` as Destination address.
-     - If Gmail is already open/logged in on Chrome, auto-open the verification email and click **Verify email address**; otherwise call `ask_question` with 1-click button `"I clicked the Cloudflare verification link in my Gmail"`.
+     - If Gmail is already open/logged in on Chrome, auto-open the verification email and click **Verify email address**; otherwise call `ask_question` with options `["(Recommended) I clicked the Cloudflare verification link in my Gmail", "Resend the Cloudflare verification email"]`.
    - **Agent:** Enable **Catch-all** → **Send to an email** → `<personal_gmail>`, enable Email Routing, and verify live DNS:
      ```powershell
      Resolve-DnsName <domain> -Type MX
